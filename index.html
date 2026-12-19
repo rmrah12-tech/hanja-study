@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>한자 공부</title>
+<style>
+  /* 초등 한자 공부: 하루 5글자 카드(훈→음, 옛 그림→옛 한자→지금 한자, 유래, 교과 한자어) → 그날 5자 안에서만 내는 오늘의 퀴즈 → Day 6 총정리 시험(25자, 10문제) */
+  *{box-sizing:border-box}
+  :root{
+    --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+    --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+    --key:#111214; --on-key:#FFFFFF;
+    --ok:#15803D; --ok-bg:rgba(21,128,61,.09);
+    --bad:#C0392B; --bad-bg:rgba(192,57,43,.09);
+    --paper:#FBF6EA; --ink:#2B251C;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+      --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+      --key:#F4F5F7; --on-key:#111214;
+      --ok:#4ADE80; --ok-bg:rgba(74,222,128,.14);
+      --bad:#F87171; --bad-bg:rgba(248,113,113,.14);
+      --paper:#26231D; --ink:#F2E7D0;
+    }
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--ground);color:var(--text);font-family:Pretendard,system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent;line-height:1.5;}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  button:focus-visible{outline:2px solid var(--key);outline-offset:2px;}
+  h1,h2,h3,p,ul{margin:0;padding:0;}
+  ul{list-style:none;}
+
+  .wrap{max-width:720px;margin:0 auto;padding:18px 16px calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 2px 0;}
+  h1{font-family:Jua,Pretendard,sans-serif;font-size:27px;font-weight:400;line-height:1.1;letter-spacing:-.01em;}
+  .total{font-size:13px;color:var(--quiet);white-space:nowrap;}
+  .total b{color:var(--text);font-weight:700;}
+
+  .courses{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fill);border-radius:20px;padding:4px;}
+  .course-btn{min-height:56px;border-radius:16px;padding:7px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .12s ease-out, background-color .15s ease-out;}
+  .course-btn:active{transform:scale(.97)}
+  .course-btn .c-name{font-size:15px;font-weight:700;line-height:1.25;}
+  .course-btn .c-sub{font-size:11.5px;color:var(--quiet);line-height:1.25;}
+  .course-btn.on{background:var(--key);color:var(--on-key);}
+  .course-btn.on .c-sub{color:var(--on-key);opacity:.78;}
+
+  .days{display:flex;gap:8px;overflow-x:auto;min-width:0;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none;}
+  .days::-webkit-scrollbar{display:none;}
+  .day-chip{flex:none;min-height:44px;padding:0 15px;border-radius:999px;background:var(--card);color:var(--text);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;transition:transform .12s ease-out, background-color .15s ease-out;}
+  .day-chip:active{transform:scale(.97)}
+  .day-chip.on{background:var(--key);color:var(--on-key);}
+  .day-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;}
+  .day-chip.on .dot{background:var(--on-key);}
+
+  .main{display:flex;flex-direction:column;gap:12px;min-width:0;}
+  .day-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:2px 2px 0;}
+  .day-head h2{font-family:Jua,Pretendard,sans-serif;font-size:23px;font-weight:400;line-height:1.25;letter-spacing:-.01em;text-wrap:balance;}
+  .day-sub{font-size:13px;color:var(--quiet);margin-top:3px;}
+  .done-tag{flex:none;font-size:12.5px;font-weight:700;color:var(--ok);background:var(--ok-bg);border-radius:999px;padding:5px 10px;white-space:nowrap;}
+
+  .cards{display:flex;flex-direction:column;gap:12px;}
+  .char-card{background:var(--card);border-radius:20px;padding:18px 16px 16px;display:flex;flex-direction:column;gap:13px;}
+  .hun-eum{font-family:Jua,Pretendard,sans-serif;font-size:35px;line-height:1.08;letter-spacing:-.01em;}
+  .hun-sub{font-size:13.5px;color:var(--quiet);margin-top:4px;}
+  .hun-sub b{color:var(--text);font-weight:700;}
+
+  .stages{display:flex;align-items:flex-start;justify-content:center;gap:2px;}
+  .stage{width:clamp(68px, 22vw, 112px);display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;}
+  .stage-arrow{flex:none;width:14px;text-align:center;color:var(--faint);font-size:15px;line-height:1;padding-top:calc(clamp(68px, 22vw, 112px) / 2 - 9px);}
+  .pic{width:100%;aspect-ratio:1 / 1;background:var(--paper);color:var(--ink);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden;}
+  .pic svg{width:100%;height:100%;display:block;}
+  .pic .glyph-char{font-family:Hahmlet,"Noto Serif KR","Nanum Myeongjo",serif;font-weight:600;line-height:1;}
+  .stage .pic .glyph-char{font-size:clamp(30px, 10.5vw, 50px);}
+  .stage .cap{font-size:11.5px;color:var(--quiet);line-height:1.2;white-space:nowrap;}
+
+  .label{display:block;font-size:12px;font-weight:700;color:var(--quiet);margin-bottom:3px;}
+  .story{font-size:15px;line-height:1.65;}
+  .words{background:var(--fill);border-radius:12px;padding:12px 14px;}
+  .words ul{display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+  .words li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:15px;line-height:1.4;}
+  .w-word{font-weight:700;}
+  .w-hanja{font-family:Hahmlet,"Noto Serif KR","Nanum Myeongjo",serif;font-size:14.5px;color:var(--quiet);}
+  .w-mean{font-size:14px;color:var(--quiet);}
+
+  .quiz-box{background:var(--card);border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:14px;}
+  .quiz-box h3{font-family:Jua,Pretendard,sans-serif;font-size:21px;font-weight:400;line-height:1.25;}
+  .quiz-desc{font-size:14px;color:var(--quiet);margin-top:3px;line-height:1.5;}
+  .btn{min-height:50px;border-radius:14px;padding:0 20px;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s ease-out, opacity .15s ease-out, background-color .15s ease-out;}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--key);color:var(--on-key);width:100%;}
+  .btn.secondary{background:var(--fill);color:var(--text);}
+
+  .review-card{background:var(--card);border-radius:20px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:4px;}
+  .review-sub{font-size:13px;color:var(--quiet);}
+  .review-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px;}
+  .rev-cell{min-height:60px;border-radius:12px;background:var(--fill);padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s ease-out, background-color .15s ease-out;}
+  .rev-cell:active{transform:scale(.96)}
+  .rev-cell .rh{font-family:Hahmlet,"Noto Serif KR","Nanum Myeongjo",serif;font-weight:600;font-size:25px;line-height:1.1;}
+  .rev-cell .re{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;line-height:1.2;color:var(--quiet);padding:0 2px;}
+  .rev-cell.on{background:var(--key);color:var(--on-key);}
+  .rev-cell.on .re{color:var(--on-key);opacity:.8;}
+  .review-detail .char-card{margin-top:12px;background:var(--fill);}
+
+  /* 퀴즈 화면 */
+  .quiz{position:fixed;inset:0;background:var(--ground);z-index:50;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .quiz[hidden]{display:none;}
+  .quiz-inner{max-width:720px;margin:0 auto;padding:14px 16px calc(36px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;}
+  .qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;}
+  .qcount{font-size:15px;font-weight:700;}
+  .qclose{min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);font-size:14px;font-weight:600;color:var(--text);transition:transform .12s ease-out;}
+  .qclose:active{transform:scale(.97)}
+  .qbar{height:8px;border-radius:999px;background:var(--fill);overflow:hidden;}
+  .qbar i{display:block;height:100%;background:var(--key);border-radius:999px;transition:width .2s ease-out;}
+  .qcard{background:var(--card);border-radius:20px;padding:20px 16px 18px;display:flex;flex-direction:column;gap:13px;}
+  .qtag{font-size:12.5px;font-weight:700;color:var(--quiet);}
+  .qtext{font-family:Jua,Pretendard,sans-serif;font-size:22px;font-weight:400;line-height:1.42;letter-spacing:-.005em;text-wrap:balance;}
+  .qvisual{display:flex;justify-content:center;}
+  .qvisual .pic{width:min(150px, 40vw);border-radius:16px;padding:12px;}
+  .qvisual .pic .glyph-char{font-size:clamp(64px, 22vw, 92px);}
+  .choices{display:flex;flex-direction:column;gap:10px;margin-top:2px;}
+  .choice{position:relative;min-height:56px;border-radius:14px;background:var(--fill);padding:10px 54px;font-size:18px;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;line-height:1.3;transition:transform .12s ease-out, background-color .15s ease-out, opacity .15s ease-out;}
+  .choice:active{transform:scale(.98)}
+  .choice.h-opt{font-family:Hahmlet,"Noto Serif KR","Nanum Myeongjo",serif;font-size:25px;font-weight:600;letter-spacing:0;}
+  .choice.correct{background:var(--ok-bg);box-shadow:inset 0 0 0 2px var(--ok);}
+  .choice.wrong{background:var(--bad-bg);box-shadow:inset 0 0 0 2px var(--bad);}
+  .choice.dim{opacity:.45;}
+  .choice:disabled{cursor:default;}
+  .ctag{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;white-space:nowrap;}
+  .ctag.ok{color:var(--ok);}
+  .ctag.bad{color:var(--bad);}
+
+  .feedback{background:var(--fill);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;}
+  .fb-title{font-size:16px;font-weight:700;line-height:1.4;}
+  .fb-title.ok{color:var(--ok);}
+  .fb-title.bad{color:var(--bad);}
+  .fb-desc{font-size:14.5px;line-height:1.6;color:var(--text);}
+  .feedback .btn{margin-top:4px;}
+
+  .result-card{background:var(--card);border-radius:20px;padding:26px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;}
+  .result-score{font-family:Jua,Pretendard,sans-serif;font-size:58px;line-height:1;}
+  .result-score small{font-size:24px;color:var(--quiet);font-family:Pretendard,sans-serif;font-weight:700;}
+  .result-msg{font-size:17px;font-weight:700;line-height:1.4;text-wrap:balance;}
+  .wrong-list{align-self:stretch;text-align:left;background:var(--fill);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;margin-top:6px;}
+  .wrong-item{font-size:14px;line-height:1.55;}
+  .wrong-item .wq{color:var(--quiet);}
+  .wrong-item .wa{font-weight:700;}
+  .wrong-item .wa .quiet{font-weight:400;color:var(--quiet);}
+  .result-actions{display:flex;gap:10px;width:100%;margin-top:10px;}
+  .result-actions .btn{flex:1;}
+  .result-actions .btn.primary{flex:1.35;}
+
+  @media (min-width: 560px){
+    .char-card{padding:22px 22px 20px;}
+    .qcard{padding:26px 24px 22px;}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1>한자 공부</h1>
+      <div class="total" id="total"></div>
+    </header>
+    <div class="courses" role="tablist" aria-label="코스 선택">
+      <button type="button" class="course-btn" data-course="1" role="tab" aria-selected="true">
+        <span class="c-name">초등 1~2학년</span>
+        <span class="c-sub">입문 · 8급 기초</span>
+      </button>
+      <button type="button" class="course-btn" data-course="2" role="tab" aria-selected="false">
+        <span class="c-name">초등 3~4학년</span>
+        <span class="c-sub">기초 · 7급</span>
+      </button>
+    </div>
+    <nav class="days" id="days" aria-label="날짜 선택"></nav>
+    <main class="main" id="main"></main>
+  </div>
+
+  <div class="quiz" id="quiz" hidden>
+    <div class="quiz-inner" id="quizInner"></div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===================== 데이터 ===================== */
+  var SVG_OPEN = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var OLD_OPEN = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+
+  var COURSES = {
+    1: {
+      id: 1,
+      name: "초등 1~2학년",
+      level: "입문 · 8급 기초",
+      days: [
+        { n: 1, title: "숫자 친구들", chars: [
+          { ch:"一", hun:"한", eum:"일", qw:["일등","일"],
+            picto: SVG_OPEN + '<rect x="42" y="12" width="16" height="50" rx="8" fill="#F7C9A3"/><rect x="30" y="50" width="40" height="32" rx="14" fill="#F7C9A3"/><path d="M32 64c-5 1-7 6-4 10"/><rect x="33" y="82" width="34" height="10" rx="4" fill="#4A90D9"/></svg>',
+            old: OLD_OPEN + '<path d="M22 52c18-2 38-2 56 0" stroke-width="8"/></svg>',
+            origin: "가로획 하나만 그어 ‘하나’를 나타냈어요. 옛날 사람들은 손가락 하나를 옆으로 뉘어 보여 주었답니다.",
+            words: [["일등","一等","첫 번째 등수"],["일주일","一週日","7일 동안"],["일학년","一年級","초등학교 1학년"]] },
+          { ch:"二", hun:"둘", eum:"이", qw:["이층","이"],
+            picto: SVG_OPEN + '<rect x="36" y="12" width="14" height="50" rx="7" fill="#F7C9A3"/><rect x="54" y="18" width="14" height="44" rx="7" fill="#F7C9A3"/><rect x="30" y="50" width="40" height="32" rx="14" fill="#F7C9A3"/><path d="M32 64c-5 1-7 6-4 10"/><rect x="33" y="82" width="34" height="10" rx="4" fill="#4A90D9"/></svg>',
+            old: OLD_OPEN + '<path d="M32 40c12-2 24-2 36 0"/><path d="M18 64c22-2 44-2 64 0"/></svg>',
+            origin: "가로획을 두 개 그어 ‘둘’을 나타냈어요. 위의 선은 짧고, 아래의 선은 길어요.",
+            words: [["이층","二層","위에서 두 번째 층"],["이월","二月","한 해의 두 번째 달"],["이학년","二年級","초등학교 2학년"]] },
+          { ch:"三", hun:"석", eum:"삼", qw:["삼월","삼"],
+            picto: SVG_OPEN + '<rect x="27" y="14" width="13" height="48" rx="6.5" fill="#F7C9A3"/><rect x="43.5" y="8" width="13" height="54" rx="6.5" fill="#F7C9A3"/><rect x="60" y="14" width="13" height="48" rx="6.5" fill="#F7C9A3"/><rect x="27" y="50" width="46" height="32" rx="14" fill="#F7C9A3"/><rect x="33" y="82" width="34" height="10" rx="4" fill="#4A90D9"/></svg>',
+            old: OLD_OPEN + '<path d="M30 30h38"/><path d="M36 48h28"/><path d="M18 68h64"/></svg>',
+            origin: "가로획 세 개를 그었어요. 맨 위가 짧고, 가운데가 가장 짧고, 맨 아래가 가장 길어요.",
+            words: [["삼월","三月","한 해의 세 번째 달"],["삼층","三層","위에서 세 번째 층"],["삼국","三國","고구려·백제·신라, 옛날 우리나라의 세 나라"]] },
+          { ch:"四", hun:"넷", eum:"사", qw:["사계절","사"],
+            picto: SVG_OPEN + '<rect x="18" y="26" width="11" height="48" rx="5.5" fill="#E8853A"/><rect x="35" y="26" width="11" height="48" rx="5.5" fill="#E8853A"/><rect x="52" y="26" width="11" height="48" rx="5.5" fill="#E8853A"/><rect x="69" y="26" width="11" height="48" rx="5.5" fill="#E8853A"/></svg>',
+            old: OLD_OPEN + '<path d="M26 28h48"/><path d="M22 44h56"/><path d="M26 60h48"/><path d="M20 76h60"/></svg>',
+            origin: "처음에는 가로획 네 개(亖)를 그어 ‘넷’을 나타냈어요. 다른 글자와 헷갈리지 않게 지금의 四 모양으로 바뀌었지요.",
+            words: [["사계절","四季節","봄·여름·가을·겨울 네 계절"],["사학년","四年級","초등학교 4학년"],["사방","四方","동서남북 네 방향"]] },
+          { ch:"五", hun:"다섯", eum:"오", qw:["오색","오"],
+            picto: SVG_OPEN + '<rect x="21" y="22" width="10" height="32" rx="5" fill="#F7C9A3"/><rect x="33" y="14" width="10" height="40" rx="5" fill="#F7C9A3"/><rect x="45" y="10" width="10" height="44" rx="5" fill="#F7C9A3"/><rect x="57" y="14" width="10" height="40" rx="5" fill="#F7C9A3"/><rect x="69" y="22" width="10" height="32" rx="5" fill="#F7C9A3"/><rect x="21" y="46" width="58" height="32" rx="14" fill="#F7C9A3"/><rect x="33" y="80" width="34" height="10" rx="4" fill="#4A90D9"/></svg>',
+            old: OLD_OPEN + '<path d="M22 26h56"/><path d="M24 76h52"/><path d="M50 26L32 51L50 76"/><path d="M50 26L68 51L50 76"/></svg>',
+            origin: "한 손의 다섯 손가락을 펼친 모습에서 시작했어요. 위아래 가로선 사이에서 가운데가 엇갈린 모양이 지금의 五가 되었어요.",
+            words: [["오월","五月","한 해의 다섯 번째 달"],["오색","五色","다섯 가지 색깔"],["오감","五感","보고·듣고·냄새 맡고·맛보고·만지는 다섯 가지 느낌"]] }
+        ]},
+        { n: 2, title: "자연 친구들", chars: [
+          { ch:"日", hun:"날", eum:"일", qw:["생일","일"],
+            picto: SVG_OPEN + '<circle cx="50" cy="50" r="18" fill="#F2C14E"/><path d="M50 14v8"/><path d="M50 78v8"/><path d="M14 50h8"/><path d="M78 50h8"/><path d="M24 24l6 6"/><path d="M70 70l6 6"/><path d="M76 24l-6 6"/><path d="M30 70l-6 6"/></svg>',
+            old: OLD_OPEN + '<circle cx="50" cy="50" r="25"/><circle cx="50" cy="50" r="4.5" fill="currentColor" stroke="none"/></svg>',
+            origin: "해의 둥근 모양 가운데에 점을 하나 찍은 그림이에요. 해가 있는 ‘날’이라는 뜻이 되었어요.",
+            words: [["생일","生日","태어난 날"],["일요일","日曜日","한 주의 마지막 날"],["매일","每日","날마다"]] },
+          { ch:"月", hun:"달", eum:"월", qw:["월요일","월"],
+            picto: SVG_OPEN + '<path d="M62 20a30 30 0 1 0 20 52 24 24 0 0 1-20-52z" fill="#F2C14E"/><path d="M78 22l2.2 5.2 5.2 2.2-5.2 2.2-2.2 5.2-2.2-5.2-5.2-2.2 5.2-2.2z" fill="#F7E7A6" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M62 20a30 30 0 1 0 20 52 24 24 0 0 1-20-52z"/><path d="M56 38c4 6 4 16 0 24"/></svg>',
+            origin: "초승달처럼 휘어진 달을 그린 것이에요. 밤하늘에 뜬 달을 닮았지요.",
+            words: [["월요일","月曜日","한 주의 첫날"],["세월","歲月","흘러가는 시간"],["월별","月別","달마다 나눈 것"]] },
+          { ch:"山", hun:"뫼", eum:"산", qw:["등산","산"],
+            picto: SVG_OPEN + '<path d="M8 82L34 44L48 64L62 34L92 82z" fill="#56A15C"/><path d="M62 34l7 11-8 3" fill="#FFFFFF"/><circle cx="22" cy="24" r="7" fill="#F2C14E" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M12 78c26 2 50 2 76 0"/><path d="M50 24L32 78"/><path d="M50 24L68 78"/><path d="M28 50L16 78"/><path d="M28 50L40 78"/><path d="M72 50L60 78"/><path d="M72 50L84 78"/></svg>',
+            origin: "뾰족한 봉우리 세 개가 나란히 솟은 모습이에요. ‘뫼’는 옛말로 ‘산’을 뜻해요.",
+            words: [["등산","登山","산에 오름"],["화산","火山","불을 뿜는 산"],["산천","山川","산과 내"]] },
+          { ch:"水", hun:"물", eum:"수", qw:["수영","수"],
+            picto: SVG_OPEN + '<path d="M50 12C38 32 30 46 30 58a20 20 0 0 0 40 0c0-12-8-26-20-46z" fill="#5AA9E6"/><path d="M40 58c2-6 6-9 10-10" stroke="#FFFFFF" stroke-width="4"/><path d="M12 88c8-6 16-6 24 0s16 6 24 0 16-6 24 0" stroke="#4A90D9"/></svg>',
+            old: OLD_OPEN + '<path d="M50 16c-5 10 5 18 0 28s5 18 0 28 5 10 0 12"/><path d="M34 30c-4 4-4 8-2 12"/><path d="M66 30c4 4 4 8 2 12"/><path d="M32 58c-4 4-4 8-2 12"/><path d="M68 58c4 4 4 8 2 12"/></svg>',
+            origin: "가운데 물줄기를 중심으로 양옆으로 물방울이 흐르는 모습이에요.",
+            words: [["수영","水泳","물에서 헤엄치기"],["수요일","水曜日","한 주의 셋째 날"],["생수","生水","그대로 마시는 물"]] },
+          { ch:"火", hun:"불", eum:"화", qw:["화산","화"],
+            picto: SVG_OPEN + '<path d="M50 12c8 14 22 24 22 42a22 22 0 0 1-44 0c0-10 6-16 10-24 4 6 8 6 10-2 2-6 2-10 2-16z" fill="#E8853A"/><path d="M50 48c4 8 10 12 10 19a10 10 0 0 1-20 0c0-7 6-11 10-19z" fill="#F2C14E" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M50 20L32 78"/><path d="M50 20L68 78"/><path d="M30 42c-6 4-8 12-4 22"/><path d="M70 42c6 4 8 12 4 22"/><path d="M28 84h44"/></svg>',
+            origin: "활활 타오르는 불꽃이 위로 솟구치는 모습이에요.",
+            words: [["화산","火山","불을 뿜는 산"],["화요일","火曜日","한 주의 둘째 날"],["소화기","消火器","불을 끄는 기계"]] }
+        ]},
+        { n: 3, title: "사람과 자연", chars: [
+          { ch:"人", hun:"사람", eum:"인", qw:["인기","인"],
+            picto: SVG_OPEN + '<circle cx="50" cy="22" r="12" fill="#F7C9A3"/><rect x="41" y="34" width="18" height="30" rx="8" fill="#4A90D9"/><path d="M41 40l-14 12"/><path d="M59 40l14 12"/><path d="M44 62l-9 22"/><path d="M56 62l9 22"/></svg>',
+            old: OLD_OPEN + '<path d="M60 18c-10 16-20 40-36 66"/><path d="M54 28c8 16 16 34 26 50"/></svg>',
+            origin: "사람이 옆으로 서서 걸어가는 모습을 본떴어요. 두 팔과 두 다리를 그린 것이에요.",
+            words: [["인기","人氣","많은 사람이 좋아함"],["성인","成人","다 자란 어른"],["인사","人事","만나거나 헤어질 때 하는 예의"]] },
+          { ch:"大", hun:"큰", eum:"대", qw:["대문","대"],
+            picto: SVG_OPEN + '<circle cx="50" cy="20" r="11" fill="#F7C9A3"/><rect x="42" y="31" width="16" height="28" rx="7" fill="#E8853A"/><path d="M42 34L16 46"/><path d="M58 34L84 46"/><path d="M45 58L26 86"/><path d="M55 58L74 86"/></svg>',
+            old: OLD_OPEN + '<path d="M50 18v52"/><path d="M20 36h60"/><path d="M50 70L28 88"/><path d="M50 70L72 88"/></svg>',
+            origin: "사람이 두 팔과 두 다리를 활짝 벌린 모습이에요. ‘사람이 크다’는 뜻에서 ‘크다’가 되었어요.",
+            words: [["대문","大門","큰 문"],["대학","大學","고등학교 다음에 가는 학교"],["대장","大將","군대를 이끄는 우두머리"]] },
+          { ch:"天", hun:"하늘", eum:"천", qw:["천지","천"],
+            picto: SVG_OPEN + '<rect x="10" y="10" width="80" height="46" rx="14" fill="#BFE1F6"/><circle cx="72" cy="26" r="7" fill="#F2C14E" stroke="none"/><path d="M24 38c0-6 5-9 9-7 2-5 11-5 13 0 5 0 8 3 8 7z" fill="#FFFFFF" stroke-width="3"/><circle cx="50" cy="68" r="8" fill="#F7C9A3"/><path d="M50 76v12"/><path d="M50 80l-14 8"/><path d="M50 80l14 8"/></svg>',
+            old: OLD_OPEN + '<circle cx="50" cy="20" r="9"/><path d="M50 29v44"/><path d="M22 44h56"/><path d="M50 73L28 88"/><path d="M50 73L72 88"/></svg>',
+            origin: "사람(大)의 머리 위에 넓은 하늘을 한 줄 그은 모습이에요. 사람 위에 있는 ‘하늘’이라는 뜻이에요.",
+            words: [["천지","天地","하늘과 땅"],["천사","天使","하늘이 보낸 심부름꾼"],["천재","天才","하늘이 낸 재주처럼 뛰어난 사람"]] },
+          { ch:"地", hun:"땅", eum:"지", qw:["지구","지"],
+            picto: SVG_OPEN + '<path d="M8 64c14-10 26-10 40-2 14 8 26 8 44-2v30H8z" fill="#8B5E34"/><path d="M8 64c14-10 26-10 40-2" stroke="#6E9B3F" stroke-width="5"/><path d="M50 52V34" stroke="#4C956C" stroke-width="5"/><path d="M50 42c-10-2-16-8-18-18 10 0 16 8 18 18z" fill="#56A15C"/><path d="M50 38c10-2 16-10 18-20-10 0-16 10-18 20z" fill="#56A15C"/><circle cx="80" cy="20" r="8" fill="#F2C14E" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M26 30v38"/><path d="M12 46h28"/><path d="M10 74h32"/><path d="M54 34h32l-10 16v24"/><path d="M76 52c8 4 12 12 8 24"/></svg>',
+            origin: "흙(土)과 뱀처럼 굽이굽이 흐르는 모양(也)을 합쳤어요. 흙이 펼쳐진 넓은 땅을 뜻해요.",
+            words: [["지구","地球","우리가 사는 별"],["지하철","地下鐵","땅 밑으로 다니는 철길"],["대지","大地","넓은 땅"]] },
+          { ch:"木", hun:"나무", eum:"목", qw:["목요일","목"],
+            picto: SVG_OPEN + '<rect x="44" y="50" width="12" height="36" rx="4" fill="#8B5E34"/><circle cx="50" cy="36" r="22" fill="#56A15C"/><circle cx="30" cy="46" r="12" fill="#4C956C"/><circle cx="70" cy="46" r="12" fill="#4C956C"/></svg>',
+            old: OLD_OPEN + '<path d="M50 16v70"/><path d="M50 44c-10-2-18-8-22-18"/><path d="M50 44c10-2 18-8 22-18"/><path d="M50 62c-10 2-18 8-22 20"/><path d="M50 62c10 2 18 8 22 20"/></svg>',
+            origin: "줄기와 가지, 뿌리를 위아래로 그린 나무의 모습이에요.",
+            words: [["목요일","木曜日","한 주의 넷째 날"],["수목","樹木","산과 들에 자라는 나무"],["목재","木材","집이나 가구를 만드는 나무 재료"]] }
+        ]},
+        { n: 4, title: "학교에서 배워요", chars: [
+          { ch:"學", hun:"배울", eum:"학", qw:["학교","학"],
+            picto: SVG_OPEN + '<circle cx="50" cy="24" r="11" fill="#F7C9A3"/><path d="M32 58c6-14 30-14 36 0v22H32z" fill="#4A90D9"/><path d="M22 68c9-4 18-4 28 0v16c-10-4-19-4-28 0z" fill="#FFFFFF"/><path d="M78 68c-9-4-18-4-28 0v16c10-4 19-4 28 0z" fill="#F2C14E"/></svg>',
+            old: OLD_OPEN + '<path d="M26 20c2-5 6-6 10-4"/><path d="M74 20c-2-5-6-6-10-4"/><path d="M40 18l20 14"/><path d="M60 18L40 32"/><path d="M20 44h60"/><path d="M20 44v10h60v-10"/><path d="M36 62h28"/><path d="M50 62v20"/><path d="M50 70l-12 12"/><path d="M50 72l12 12"/></svg>',
+            origin: "아이(子)가 집(宀) 안에서 두 손으로 산가지(爻)를 세며 글과 점을 배우는 모습이에요. ‘배우다’라는 뜻이 되었지요.",
+            words: [["학교","學校","가르치고 배우는 곳"],["학생","學生","학교에서 배우는 아이"],["학원","學院","학교 밖에서 배우는 곳"]] },
+          { ch:"校", hun:"학교", eum:"교", qw:["학교","교"],
+            picto: SVG_OPEN + '<rect x="20" y="46" width="60" height="38" rx="4" fill="#F2C14E"/><path d="M12 48L50 22L88 48z" fill="#D9534F"/><rect x="43" y="62" width="14" height="22" rx="2" fill="#8B5E34"/><rect x="28" y="56" width="10" height="10" rx="2" fill="#BFE1F6"/><rect x="62" y="56" width="10" height="10" rx="2" fill="#BFE1F6"/><path d="M50 22V10"/><path d="M50 10h14l-4 4 4 4H50" fill="#4A90D9"/></svg>',
+            old: OLD_OPEN + '<path d="M26 18v62"/><path d="M26 40l-12-10"/><path d="M26 40l12-10"/><path d="M26 58l-10 14"/><path d="M26 58l10 14"/><path d="M62 16v10"/><path d="M48 30h28"/><path d="M56 40l-8 14"/><path d="M68 40l8 14"/><path d="M50 56c8 14 16 18 26 18"/></svg>',
+            origin: "나무(木)와 ‘사귀다·얽다(交)’를 합쳤어요. 옛날에는 나무울타리로 둘러싸인 곳에서 아이들을 가르쳤다고 해요.",
+            words: [["학교","學校","가르치고 배우는 곳"],["교문","校門","학교에 드나드는 문"],["교장","校長","학교를 대표하는 으뜸 선생님"]] },
+          { ch:"先", hun:"먼저", eum:"선", qw:["선생님","선"],
+            picto: SVG_OPEN + '<circle cx="36" cy="20" r="10" fill="#F7C9A3"/><rect x="29" y="31" width="14" height="24" rx="6" fill="#4A90D9"/><path d="M36 54l-11 28"/><path d="M38 54l13 24"/><path d="M36 38l-13 10"/><path d="M60 72h26"/><path d="M76 62l10 10-10 10"/></svg>',
+            old: OLD_OPEN + '<path d="M50 12v18"/><path d="M50 20h14"/><path d="M34 30h32"/><path d="M42 42c-2 14-8 26-18 38"/><path d="M58 42v20c0 10 4 14 12 14h14"/></svg>',
+            origin: "사람이 발을 앞으로 내밀고 먼저 걸어가는 모습에 머리 부분을 더했어요. ‘먼저’라는 뜻이에요.",
+            words: [["선생님","先生","가르쳐 주는 어른"],["선배","先輩","먼저 학교에 들어온 사람"],["우선","優先","다른 것보다 먼저 함"]] },
+          { ch:"生", hun:"날", eum:"생", qw:["생일","생"],
+            picto: SVG_OPEN + '<rect x="14" y="76" width="72" height="10" rx="5" fill="#8B5E34"/><path d="M50 78V46" stroke="#4C956C" stroke-width="6"/><path d="M50 54c-12-2-20-10-22-22 12 0 20 8 22 22z" fill="#56A15C"/><path d="M50 46c12-2 20-12 22-24-12 0-20 10-22 24z" fill="#56A15C"/><circle cx="20" cy="22" r="8" fill="#F2C14E" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M24 78c16 2 36 2 52 0"/><path d="M50 78V30"/><path d="M50 46c-12-2-18-8-20-18"/><path d="M50 46c12-2 18-8 20-18"/><path d="M50 28l-10-12"/><path d="M50 28l10-12"/></svg>',
+            origin: "새싹이 흙에서 쑥 돋아나는 모습이에요. 풀이 자라나는 그림에서 ‘태어나다, 살다’라는 뜻이 되었어요.",
+            words: [["생일","生日","태어난 날"],["학생","學生","학교에서 배우는 아이"],["생명","生命","살아 있는 목숨"]] },
+          { ch:"年", hun:"해", eum:"년", qw:["학년","년"],
+            picto: SVG_OPEN + '<path d="M48 90c2-24 4-42 6-56" stroke="#8B5E34" stroke-width="5"/><ellipse cx="62" cy="26" rx="6" ry="10" fill="#F2C14E" transform="rotate(30 62 26)"/><ellipse cx="50" cy="34" rx="6" ry="10" fill="#F2C14E" transform="rotate(20 50 34)"/><ellipse cx="68" cy="42" rx="6" ry="10" fill="#F2C14E" transform="rotate(40 68 42)"/><path d="M56 62c10 0 18-6 22-14" stroke="#4C956C"/></svg>',
+            old: OLD_OPEN + '<path d="M50 12l-8 12"/><path d="M50 12l8 12"/><path d="M50 12v22"/><path d="M32 40h36"/><path d="M40 40v14"/><path d="M60 40v14"/><path d="M32 54h36"/><path d="M50 54v32"/><path d="M50 70l-12 16"/><path d="M50 70l12 16"/></svg>',
+            origin: "사람이 곡식을 지고 돌아오는 모습이에요. 곡식을 거두는 한 해의 끝을 나타내 ‘해’라는 뜻이 되었어요.",
+            words: [["학년","學年","학교에서 한 해 동안 배우는 단계"],["작년","昨年","지난해"],["신년","新年","새해"]] }
+        ]},
+        { n: 5, title: "동서남북", chars: [
+          { ch:"東", hun:"동녘", eum:"동", qw:["동해","동"],
+            picto: SVG_OPEN + '<circle cx="50" cy="44" r="17" fill="#E8853A"/><path d="M12 80c12-6 24-6 38 0s26 6 38 0" stroke="#4A90D9"/><rect x="20" y="40" width="8" height="40" rx="3" fill="#8B5E34"/><circle cx="24" cy="32" r="10" fill="#56A15C"/><rect x="72" y="40" width="8" height="40" rx="3" fill="#8B5E34"/><circle cx="76" cy="32" r="10" fill="#56A15C"/></svg>',
+            old: OLD_OPEN + '<path d="M50 14v72"/><path d="M50 36L28 22"/><path d="M50 36L72 22"/><path d="M50 66L32 86"/><path d="M50 66L68 86"/><circle cx="50" cy="48" r="10"/></svg>',
+            origin: "해가 나무(木) 사이로 떠오르는 모습이에요. 해가 뜨는 쪽, ‘동쪽’을 뜻해요.",
+            words: [["동해","東海","우리나라 동쪽의 바다"],["동문","東門","동쪽으로 난 문"],["동서남북","東西南北","동쪽·서쪽·남쪽·북쪽 네 방향"]] },
+          { ch:"南", hun:"남녘", eum:"남", qw:["남해","남"],
+            picto: SVG_OPEN + '<rect x="44" y="10" width="12" height="16" rx="4" fill="#8B5E34"/><path d="M36 26h28l8 44H28z" fill="#C9974F"/><rect x="24" y="68" width="52" height="9" rx="4" fill="#8B5E34"/><circle cx="50" cy="84" r="5" fill="#5C3D22"/></svg>',
+            old: OLD_OPEN + '<path d="M40 16h20"/><path d="M46 16v12"/><path d="M40 28h20"/><path d="M36 28L28 82h44l-8-54z"/><path d="M50 36v34"/><path d="M42 48h16"/></svg>',
+            origin: "따뜻한 남쪽 지방에서 치던 악기(종)의 모양에서 시작했어요.",
+            words: [["남해","南海","우리나라 남쪽의 바다"],["남극","南極","지구의 맨 아래쪽"],["남문","南門","남쪽으로 난 문"]] },
+          { ch:"西", hun:"서녘", eum:"서", qw:["서해","서"],
+            picto: SVG_OPEN + '<path d="M22 46h56l-8 28a10 10 0 0 1-10 8H40a10 10 0 0 1-10-8z" fill="#C9974F"/><path d="M24 58c10 6 18 6 26 0s16-6 26 0" stroke="#8B5E34"/><circle cx="50" cy="32" r="12" fill="#4A90D9"/><circle cx="45" cy="28" r="2.5" fill="#2B251C" stroke="none"/><path d="M62 30l9 4-9 4z" fill="#E8853A"/></svg>',
+            old: OLD_OPEN + '<path d="M30 24c-4 20 4 42 20 52 16-10 24-32 20-52"/><path d="M30 24c12 6 28 6 40 0"/><path d="M42 28L58 66"/><path d="M58 28L42 66"/></svg>',
+            origin: "새가 둥지에 들어가 앉은 모습이에요. 해가 지는 서쪽의 둥지 모양에서 ‘서녘’이 되었어요.",
+            words: [["서해","西海","우리나라 서쪽의 바다"],["서양","西洋","유럽과 미국 쪽 나라들"],["서문","西門","서쪽으로 난 문"]] },
+          { ch:"北", hun:"북녘", eum:"북", qw:["북한","북"],
+            picto: SVG_OPEN + '<circle cx="34" cy="22" r="9" fill="#F7C9A3"/><rect x="27" y="32" width="14" height="24" rx="6" fill="#4A90D9"/><path d="M31 56l-7 26"/><path d="M37 56l6 26"/><path d="M28 38l-12 10"/><circle cx="66" cy="22" r="9" fill="#F7C9A3"/><rect x="59" y="32" width="14" height="24" rx="6" fill="#E8853A"/><path d="M63 56l-6 26"/><path d="M69 56l7 26"/><path d="M72 38l12 10"/></svg>',
+            old: OLD_OPEN + '<path d="M40 18c-4 18-4 40 2 58"/><path d="M40 38c-8 2-14 8-16 18"/><path d="M60 18c4 18 4 40-2 58"/><path d="M60 38c8 2 14 8 16 18"/></svg>',
+            origin: "두 사람이 서로 등을 맞대고 서 있는 모습이에요. ‘등지다’에서 ‘뒤쪽, 북쪽’이라는 뜻이 되었어요.",
+            words: [["북한","北韓","우리나라의 북쪽 지역"],["북극","北極","지구의 맨 위쪽"],["북문","北門","북쪽으로 난 문"]] },
+          { ch:"國", hun:"나라", eum:"국", qw:["국가","국"],
+            picto: SVG_OPEN + '<rect x="18" y="44" width="64" height="40" rx="4" fill="#B58B4C"/><path d="M18 44V32h10v6h9v-6h10v6h9v-6h10v6h9v-6h7v12z" fill="#8B5E34"/><rect x="44" y="60" width="12" height="24" rx="2" fill="#5C3D22"/><path d="M54 10v24"/><path d="M54 12h16l-4 5 4 5H54z" fill="#D9534F"/></svg>',
+            old: OLD_OPEN + '<rect x="20" y="20" width="60" height="60" rx="10"/><path d="M36 36h22"/><rect x="42" y="44" width="14" height="12"/><path d="M48 32v40"/><path d="M58 38c4 6 4 16-2 24"/><path d="M66 34l4 6"/></svg>',
+            origin: "성벽(囗)으로 빙 둘러 지키고, 그 안에 땅과 무기(戈)를 둔 모습이에요. ‘나라를 지킨다’는 뜻이 되었어요.",
+            words: [["국가","國家","사람들이 모여 사는 나라"],["국어","國語","우리나라의 말"],["외국","外國","다른 나라"]] }
+        ]}
+      ]
+    },
+    2: {
+      id: 2,
+      name: "초등 3~4학년",
+      level: "기초 · 7급",
+      days: [
+        { n: 1, title: "사계절", chars: [
+          { ch:"春", hun:"봄", eum:"춘", qw:["춘천","춘"],
+            picto: SVG_OPEN + '<circle cx="74" cy="22" r="10" fill="#F2C14E" stroke="none"/><path d="M12 86c20-18 36-38 46-60" stroke="#8B5E34" stroke-width="6"/><circle cx="52" cy="36" r="8" fill="#F4A6B8"/><circle cx="38" cy="50" r="8" fill="#F4A6B8"/><circle cx="66" cy="50" r="7" fill="#F4A6B8"/><circle cx="28" cy="64" r="7" fill="#F4A6B8"/><path d="M24 78c10-2 18-8 22-18" stroke="#56A15C" stroke-width="4"/></svg>',
+            old: OLD_OPEN + '<path d="M36 14l6 10"/><path d="M50 12v12"/><path d="M64 14l-6 10"/><path d="M30 42h40"/><path d="M50 32v18"/><path d="M50 40c-8 2-10 10-4 14"/><path d="M40 50h20"/><rect x="34" y="60" width="32" height="26" rx="6"/><path d="M34 73h32"/></svg>',
+            origin: "풀(艸)과 따뜻한 해(日) 아래에서 새싹(屯)이 땅을 뚫고 나오는 모습이에요. 봄이 왔어요!",
+            words: [["춘천","春川","강원도의 도시"],["입춘","立春","봄이 시작되는 날"],["청춘","靑春","푸른 나이, 젊은 시절"]] },
+          { ch:"夏", hun:"여름", eum:"하", qw:["하계","하"],
+            picto: SVG_OPEN + '<circle cx="32" cy="28" r="14" fill="#E8853A"/><path d="M32 6v6"/><path d="M10 28h6"/><path d="M16 12l4 4"/><path d="M48 12l-4 4"/><path d="M12 72c8-8 16-8 24 0s16 8 24 0 16-8 24 0" stroke="#4A90D9" stroke-width="5"/><path d="M12 88c8-8 16-8 24 0s16 8 24 0 16-8 24 0" stroke="#4A90D9" stroke-width="5"/></svg>',
+            old: OLD_OPEN + '<path d="M30 16h40"/><path d="M42 16v12h16V16"/><path d="M36 36h28"/><path d="M30 36c0 15 4 25 20 25s20-10 20-25"/><path d="M38 46c-6 2-10 6-12 12"/><path d="M62 46c6 2 10 6 12 12"/><path d="M36 70l-10 16"/><path d="M64 70l10 16"/><path d="M42 78h16"/></svg>',
+            origin: "머리와 팔을 크게 벌린 사람의 모습이에요. 해가 쨍쨍한 여름날 힘차게 활동하는 모습을 그렸대요.",
+            words: [["하계","夏季","여름철"],["하복","夏服","여름에 입는 옷"],["하계방학","夏季放學","여름 방학"]] },
+          { ch:"秋", hun:"가을", eum:"추", qw:["추석","추"],
+            picto: SVG_OPEN + '<path d="M34 90c2-26 2-46-2-62" stroke="#8B5E34" stroke-width="5"/><ellipse cx="28" cy="24" rx="6" ry="11" fill="#F2C14E" transform="rotate(-20 28 24)"/><ellipse cx="40" cy="34" rx="6" ry="11" fill="#F2C14E" transform="rotate(20 40 34)"/><ellipse cx="24" cy="42" rx="6" ry="11" fill="#F2C14E" transform="rotate(-30 24 42)"/><path d="M68 34c12 0 18 10 16 22-12 2-20-6-16-22z" fill="#D9534F"/><path d="M52 68c8 14 22 20 36 16" stroke="#E8853A" stroke-width="4"/></svg>',
+            old: OLD_OPEN + '<path d="M38 14l-8 10"/><path d="M38 14c6 4 10 8 12 14"/><path d="M24 38h28"/><path d="M38 24v54"/><path d="M38 46l-12 14"/><path d="M38 46l12 14"/><path d="M68 42l-10 34"/><path d="M68 42l10 34"/><path d="M56 58c-4 4-4 10 0 14"/><path d="M80 58c4 4 4 10 0 14"/></svg>',
+            origin: "벼(禾)와 불(火)을 합쳤어요. 곡식이 불처럼 황금빛으로 익는 가을을 뜻해요.",
+            words: [["추석","秋夕","가을에 보름달을 보며 보내는 명절"],["추수","秋收","가을에 곡식을 거두어들임"],["입추","立秋","가을이 시작되는 날"]] },
+          { ch:"冬", hun:"겨울", eum:"동", qw:["동면","동"],
+            picto: SVG_OPEN + '<circle cx="50" cy="62" r="20" fill="#FFFFFF"/><circle cx="50" cy="36" r="14" fill="#FFFFFF"/><path d="M35 24h30l-4-9H39z" fill="#4A90D9"/><circle cx="45" cy="34" r="2.2" fill="#2B251C" stroke="none"/><circle cx="55" cy="34" r="2.2" fill="#2B251C" stroke="none"/><path d="M50 38l9 3-9 3z" fill="#E8853A" stroke="none"/><circle cx="50" cy="56" r="2" fill="#2B251C" stroke="none"/><circle cx="50" cy="66" r="2" fill="#2B251C" stroke="none"/><path d="M30 52l-14-8"/><path d="M70 52l14-8"/><path d="M12 90h76" stroke="#BFE1F6" stroke-width="6"/></svg>',
+            old: OLD_OPEN + '<path d="M26 26h48"/><path d="M34 26c2 16 8 26 16 28 8-2 14-12 16-28"/><path d="M42 36l16 16"/><path d="M58 36L42 52"/><path d="M30 66l10 10"/><path d="M60 66l10 10"/></svg>',
+            origin: "실 끝을 맺는 매듭과 얼음(冫)을 합쳤어요. 한 해의 끝, 얼음이 어는 겨울을 뜻해요.",
+            words: [["동면","冬眠","동물이 겨울 동안 자는 잠"],["동복","冬服","겨울에 입는 옷"],["동지","冬至","겨울에 밤이 가장 긴 날"]] },
+          { ch:"時", hun:"때", eum:"시", qw:["시간","시"],
+            picto: SVG_OPEN + '<circle cx="50" cy="54" r="30" fill="#FFFFFF"/><circle cx="50" cy="54" r="30" stroke-width="5"/><path d="M50 54V32"/><path d="M50 54l15 10"/><circle cx="50" cy="54" r="4" fill="currentColor" stroke="none"/><path d="M38 14h24"/></svg>',
+            old: OLD_OPEN + '<circle cx="26" cy="42" r="12"/><circle cx="26" cy="42" r="3" fill="currentColor" stroke="none"/><path d="M48 24h30"/><path d="M58 24v20"/><path d="M74 24v20"/><path d="M48 44h30"/><path d="M54 58h24"/><path d="M66 58v20c0 8 4 8 12 8"/></svg>',
+            origin: "해(日)와 ‘곳(寺)’을 합쳐, 해가 가리키는 바로 그때를 뜻해요.",
+            words: [["시간","時間","흐르는 때의 길이"],["시계","時計","시간을 재는 기계"],["동시","同時","같은 때"]] }
+        ]},
+        { n: 2, title: "자연 속으로", chars: [
+          { ch:"江", hun:"강", eum:"강", qw:["한강","강"],
+            picto: SVG_OPEN + '<path d="M30 10c16 12-14 26 0 40s-14 28 0 42h28c-14-14 14-28 0-42s14-28 0-40z" fill="#5AA9E6"/><path d="M6 42c8-10 18-10 26 0" stroke="#56A15C" stroke-width="5"/><path d="M68 42c8-10 18-10 26 0" stroke="#56A15C" stroke-width="5"/><path d="M36 26c6 4 14 4 20 0" stroke="#FFFFFF" stroke-width="3"/><path d="M46 62c6 4 12 4 18 0" stroke="#FFFFFF" stroke-width="3"/></svg>',
+            old: OLD_OPEN + '<path d="M18 22c-2 4-2 8 0 12"/><path d="M22 44c-2 4-2 8 0 12"/><path d="M18 66c-2 4-2 8 0 12"/><path d="M44 30h34"/><path d="M61 30v42"/><path d="M40 72h42"/></svg>',
+            origin: "물(氵)과 굽이쳐 흐르는 물줄기(工)를 합쳤어요. 넓고 긴 강물을 뜻해요. ‘강’은 뜻도 되고 소리도 되는 글자예요.",
+            words: [["한강","漢江","서울을 가로지르는 강"],["강변","江邊","강가"],["강산","江山","강과 산, 아름다운 자연"]] },
+          { ch:"石", hun:"돌", eum:"석", qw:["화석","석"],
+            picto: SVG_OPEN + '<path d="M18 80L36 40h22l10 18 14 22z" fill="#B0B7BF"/><path d="M46 40l10 14-8 10" stroke="#6B7078"/><path d="M10 80h80"/><path d="M24 80c2-8 8-10 12-4" stroke="#56A15C"/></svg>',
+            old: OLD_OPEN + '<path d="M18 26h42"/><path d="M18 26c-4 20-4 40-1 54"/><rect x="44" y="44" width="30" height="30" rx="4"/><path d="M44 58h30"/></svg>',
+            origin: "언덕(厂) 아래에 동그란 돌덩이가 놓여 있는 모습이에요.",
+            words: [["화석","化石","오래전 생물이 돌에 남긴 흔적"],["석탑","石塔","돌로 쌓은 탑"],["암석","岩石","단단한 돌"]] },
+          { ch:"土", hun:"흙", eum:"토", qw:["국토","토"],
+            picto: SVG_OPEN + '<path d="M14 84c10-16 24-22 36-22s26 6 36 22z" fill="#8B5E34"/><path d="M50 62V40" stroke="#4C956C" stroke-width="5"/><path d="M50 46c-10-2-16-8-18-18 10 0 16 8 18 18z" fill="#56A15C"/><path d="M50 42c10-2 16-10 18-20-10 0-16 10-18 20z" fill="#56A15C"/><circle cx="78" cy="22" r="8" fill="#F2C14E" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M50 22v52"/><path d="M30 40h40"/><path d="M14 76h72"/></svg>',
+            origin: "흙더미 위로 싹이 돋아나는 모습이에요. 아래의 긴 가로획은 땅속을 나타내요.",
+            words: [["국토","國土","나라의 땅"],["토양","土壤","식물이 자라는 흙"],["토요일","土曜日","한 주의 여섯째 날"]] },
+          { ch:"花", hun:"꽃", eum:"화", qw:["국화","화"],
+            picto: SVG_OPEN + '<circle cx="50" cy="28" r="11" fill="#F4A6B8"/><circle cx="34" cy="42" r="11" fill="#F4A6B8"/><circle cx="66" cy="42" r="11" fill="#F4A6B8"/><circle cx="42" cy="58" r="11" fill="#F4A6B8"/><circle cx="58" cy="58" r="11" fill="#F4A6B8"/><circle cx="50" cy="44" r="9" fill="#F2C14E"/><path d="M50 66v26" stroke="#4C956C" stroke-width="5"/><path d="M50 80c8-2 14-8 16-16-8 0-14 6-16 16z" fill="#56A15C"/></svg>',
+            old: OLD_OPEN + '<path d="M28 18v8"/><path d="M50 14v12"/><path d="M72 18v8"/><path d="M22 30h56"/><path d="M40 42c-8 10-10 24-6 38"/><path d="M64 46c-10 2-16 10-16 18"/><path d="M52 60c8 2 16 2 26-2"/><path d="M66 42c6 4 8 10 6 16"/></svg>',
+            origin: "풀(艹) 위에 ‘될 화(化)’를 올렸어요. 꽃봉오리가 활짝 피어나는 모습에서 ‘꽃’이 되었어요.",
+            words: [["국화","菊花","가을에 피는 노란 꽃"],["화단","花壇","꽃을 심어 놓은 곳"],["화분","花盆","꽃을 심는 그릇"]] },
+          { ch:"草", hun:"풀", eum:"초", qw:["초원","초"],
+            picto: SVG_OPEN + '<path d="M14 86h72" stroke="#8B5E34" stroke-width="5"/><path d="M24 86c0-14 4-24 10-32 2 12 2 22 0 32z" fill="#56A15C"/><path d="M42 86c0-18 4-30 12-40 2 14 2 28 0 40z" fill="#4C956C"/><path d="M64 86c0-14 4-24 10-32 2 12 2 22 0 32z" fill="#56A15C"/><circle cx="80" cy="22" r="8" fill="#F2C14E" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M28 16v8"/><path d="M50 12v12"/><path d="M72 16v8"/><path d="M20 28h60"/><rect x="34" y="40" width="32" height="24" rx="4"/><path d="M34 52h32"/><path d="M50 64v24"/><path d="M32 84h36"/></svg>',
+            origin: "풀(艹)과 ‘이를 조(早)’를 합쳤어요. 해가 일찍 뜰 때부터 자라는 풀을 뜻해요.",
+            words: [["초원","草原","풀이 많은 넓은 들"],["화초","花草","꽃과 풀"],["초록","草綠","풀처럼 푸른 빛깔"]] }
+        ]},
+        { n: 3, title: "우리 가족", chars: [
+          { ch:"父", hun:"아버지", eum:"부", qw:["부모","부"],
+            picto: SVG_OPEN + '<circle cx="36" cy="22" r="10" fill="#F7C9A3"/><rect x="28" y="34" width="16" height="28" rx="7" fill="#4A90D9"/><path d="M32 62l-6 24"/><path d="M40 62l6 24"/><circle cx="68" cy="42" r="8" fill="#F7C9A3"/><rect x="62" y="50" width="12" height="20" rx="6" fill="#E8853A"/><path d="M64 70l-4 16"/><path d="M72 70l4 16"/><path d="M44 46l18 8"/></svg>',
+            old: OLD_OPEN + '<path d="M52 14v54"/><path d="M52 20h18l6 14H52"/><path d="M30 48c8-4 16-2 22 2"/><path d="M34 42l-8 10 10 8 12-6"/></svg>',
+            origin: "손에 도끼를 들어 집안을 이끄는 아버지의 모습이에요. 옛날에는 도끼가 집안의 권위를 뜻했답니다.",
+            words: [["부모","父母","아버지와 어머니"],["부친","父親","남에게 자기 아버지를 이르는 말"],["조부모","祖父母","할아버지와 할머니"]] },
+          { ch:"母", hun:"어머니", eum:"모", qw:["부모","모"],
+            picto: SVG_OPEN + '<circle cx="46" cy="22" r="11" fill="#F7C9A3"/><path d="M46 34c-14 0-22 12-22 26 0 12 8 20 22 20s22-8 22-20c0-14-8-26-22-26z" fill="#F4A6B8"/><path d="M76 16c4-6 12-4 12 3 0 6-8 12-12 16-4-4-12-10-12-16 0-7 8-9 12-3z" fill="#D9534F"/></svg>',
+            old: OLD_OPEN + '<path d="M44 20c-6 12-10 22-14 30 8 4 18 4 28 0"/><path d="M50 20v58"/><path d="M36 56c8 12 22 16 34 14"/><circle cx="36" cy="38" r="3" fill="currentColor" stroke="none"/><circle cx="64" cy="38" r="3" fill="currentColor" stroke="none"/></svg>',
+            origin: "여자(女)의 가슴 부분에 점 두 개를 찍어, 아기에게 젖을 먹이는 어머니를 나타냈어요.",
+            words: [["부모","父母","아버지와 어머니"],["모교","母校","다닌 학교"],["모국","母國","태어난 나라"]] },
+          { ch:"弟", hun:"아우", eum:"제", qw:["형제","제"],
+            picto: SVG_OPEN + '<circle cx="34" cy="18" r="9" fill="#F7C9A3"/><rect x="27" y="28" width="14" height="26" rx="6" fill="#4A90D9"/><path d="M31 54l-5 26"/><path d="M37 54l5 26"/><circle cx="66" cy="42" r="7.5" fill="#F7C9A3"/><rect x="60" y="50" width="12" height="20" rx="5.5" fill="#E8853A"/><path d="M63 70l-4 16"/><path d="M69 70l4 16"/><path d="M44 50l12 8"/></svg>',
+            old: OLD_OPEN + '<path d="M32 18h36c0 8-10 10-18 10s-22 2-22 12 12 10 22 10 20 2 20 10-12 12-30 12"/><path d="M52 16v70"/></svg>',
+            origin: "가죽끈을 감아 내려가는 모양 아래에 사람이 있는 모습이에요. ‘차례가 아래로 내려간다’는 뜻에서 ‘아우’가 되었어요.",
+            words: [["형제","兄弟","형과 아우"],["제자","弟子","스승이 가르치는 사람"],["매제","妹弟","여동생의 남편"]] },
+          { ch:"老", hun:"늙을", eum:"로", qw:["노인","노"],
+            picto: SVG_OPEN + '<circle cx="42" cy="22" r="10" fill="#F7C9A3"/><rect x="34" y="34" width="16" height="30" rx="7" fill="#8B5E34"/><path d="M38 64l-4 24"/><path d="M46 64l4 24"/><path d="M68 28v56" stroke="#8B5E34" stroke-width="5"/><path d="M68 28c0-9-12-9-12 0"/></svg>',
+            old: OLD_OPEN + '<path d="M42 16c-8 4-12 10-12 16"/><path d="M50 14v18"/><path d="M30 34h40"/><path d="M44 34c-4 12-10 22-20 30"/><path d="M52 34c-2 12 0 24 8 34 4 4 10 4 16 2"/><path d="M64 60l-14 6"/><path d="M70 40v20"/></svg>',
+            origin: "등이 굽은 어르신이 지팡이를 짚고 긴 머리카락을 늘어뜨린 모습이에요.",
+            words: [["노인","老人","오래 살아 늙은 어른"],["경로","敬老","어르신을 공경함"],["노화","老化","늙어 감"]] },
+          { ch:"小", hun:"작을", eum:"소", qw:["소문","소"],
+            picto: SVG_OPEN + '<circle cx="50" cy="32" r="7" fill="#4A90D9"/><circle cx="34" cy="62" r="6" fill="#4A90D9"/><circle cx="66" cy="62" r="6" fill="#4A90D9"/><circle cx="48" cy="30" r="2" fill="#FFFFFF" stroke="none"/><path d="M24 82h52" stroke="#B0B7BF" stroke-dasharray="3 9" stroke-width="4"/></svg>',
+            old: OLD_OPEN + '<path d="M50 26v45"/><path d="M34 40c-4 8-6 16-6 26"/><path d="M66 40c4 8 6 16 6 26"/></svg>',
+            origin: "아주 작은 점 세 개를 나란히 그어 ‘작다’를 나타냈어요. 작은 점을 힘차게 찍은 모양이에요.",
+            words: [["소문","小門","작은 문"],["소학교","小學校","초등학교의 옛 이름"],["축소","縮小","줄어들어 작아짐"]] }
+        ]},
+        { n: 4, title: "마을과 나라", chars: [
+          { ch:"間", hun:"사이", eum:"간", qw:["시간","간"],
+            picto: SVG_OPEN + '<rect x="20" y="12" width="60" height="74" rx="4" fill="#8B5E34"/><rect x="27" y="19" width="22" height="60" rx="2" fill="#5C3D22"/><rect x="51" y="19" width="22" height="60" rx="2" fill="#C9974F"/><path d="M50 18v62" stroke="#F2C14E" stroke-width="3"/><circle cx="62" cy="52" r="4" fill="#2B251C" stroke="none"/><circle cx="38" cy="52" r="4" fill="#F2C14E" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M16 20h22v62H16"/><path d="M62 20h22v62H62"/><path d="M20 26h14v14H20Z"/><path d="M66 26h14v14H66Z"/><rect x="42" y="40" width="16" height="22" rx="4"/><path d="M42 51h16"/></svg>',
+            origin: "문(門) 사이로 해(日)가 비치는 모습이에요. 문틈 사이로 빛이 들어오는 곳에서 ‘사이’라는 뜻이 되었어요.",
+            words: [["시간","時間","흐르는 때의 길이"],["중간","中間","한가운데"],["야간","夜間","밤 사이"]] },
+          { ch:"里", hun:"마을", eum:"리", qw:["천리","리"],
+            picto: SVG_OPEN + '<circle cx="80" cy="20" r="8" fill="#F2C14E" stroke="none"/><path d="M16 66h28v20H16z" fill="#F2C14E"/><path d="M12 66l18-16 18 16z" fill="#D9534F"/><path d="M52 66h28v20H52z" fill="#4A90D9"/><path d="M48 66l18-16 18 16z" fill="#8B5E34"/><rect x="26" y="76" width="8" height="10" fill="#5C3D22"/><path d="M10 86h80" stroke="#8B5E34" stroke-width="5"/></svg>',
+            old: OLD_OPEN + '<rect x="28" y="20" width="44" height="38" rx="4"/><path d="M50 20v38"/><path d="M28 39h44"/><path d="M50 58v26"/><path d="M28 66h44"/><path d="M18 84h64"/></svg>',
+            origin: "논밭(田)과 흙(土)이 있는, 사람들이 모여 사는 곳이에요. ‘마을’이라는 뜻이에요.",
+            words: [["천리","千里","아주 먼 거리"],["만리장성","萬里長城","중국에 있는 아주 긴 성"],["이장","里長","마을을 대표하는 사람"]] },
+          { ch:"州", hun:"고을", eum:"주", qw:["경주","주"],
+            picto: SVG_OPEN + '<path d="M10 48c10-6 20-6 30 0s20 6 30 0 10-4 20-2" stroke="#4A90D9" stroke-width="5"/><path d="M10 80c10-6 20-6 30 0s20 6 30 0 10-4 20-2" stroke="#4A90D9" stroke-width="5"/><ellipse cx="50" cy="62" rx="18" ry="10" fill="#8CCF6E"/><rect x="44" y="46" width="12" height="14" rx="2" fill="#D9534F"/><path d="M40 46l10-11 10 11z" fill="#8B5E34"/></svg>',
+            old: OLD_OPEN + '<path d="M22 30c-4 14-4 30 2 44"/><path d="M50 26c-4 16-4 34 2 48"/><path d="M78 30c-4 14-4 30 2 44"/><circle cx="35" cy="50" r="4"/><circle cx="64" cy="50" r="4"/><circle cx="50" cy="74" r="4"/></svg>',
+            origin: "강물 가운데 섬에 사람들이 모여 사는 고을의 모습이에요.",
+            words: [["경주","慶州","신라의 수도였던 도시"],["제주","濟州","우리나라 남쪽의 큰 섬"],["광주","光州","우리나라의 도시"]] },
+          { ch:"王", hun:"임금", eum:"왕", qw:["왕자","왕"],
+            picto: SVG_OPEN + '<path d="M20 62L16 30l18 14L50 22l16 22 18-14-4 32z" fill="#F2C14E"/><rect x="20" y="62" width="60" height="12" rx="4" fill="#E8853A"/><circle cx="50" cy="48" r="4" fill="#D9534F" stroke="none"/><circle cx="33" cy="56" r="3" fill="#4A90D9" stroke="none"/><circle cx="67" cy="56" r="3" fill="#4A90D9" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M50 16v68"/><path d="M30 24h40"/><path d="M32 44h36"/><path d="M22 76c14-8 42-8 56 0"/></svg>',
+            origin: "큰 도끼 모양이에요. 옛날에는 큰 도끼를 가진 사람이 나라를 다스렸어요. 하늘·땅·사람을 세로획 하나로 꿰뚫었다고도 해요.",
+            words: [["왕자","王子","임금의 아들"],["국왕","國王","나라의 임금"],["왕국","王國","임금이 다스리는 나라"]] },
+          { ch:"全", hun:"온전할", eum:"전", qw:["전체","전"],
+            picto: SVG_OPEN + '<path d="M14 88c8-14 20-20 36-20s28 6 36 20z" fill="#F7C9A3"/><circle cx="50" cy="40" r="19" fill="#7AC7A4"/><circle cx="50" cy="40" r="7" fill="var(--paper)"/></svg>',
+            old: OLD_OPEN + '<path d="M50 14L22 44"/><path d="M50 14l28 30"/><path d="M36 48h28"/><path d="M38 62h24"/><path d="M50 48v34"/><path d="M28 82h44"/></svg>',
+            origin: "사람(人)이 옥(玉)을 두 손으로 받쳐 든 모습이에요. 옥처럼 흠 없이 ‘온전하다’는 뜻이에요.",
+            words: [["전체","全體","모두"],["안전","安全","다치지 않고 편안함"],["전국","全國","온 나라"]] }
+        ]},
+        { n: 5, title: "몸과 마음", chars: [
+          { ch:"心", hun:"마음", eum:"심", qw:["중심","심"],
+            picto: SVG_OPEN + '<path d="M50 82C30 66 16 54 16 38a16 16 0 0 1 30-8l4 5 4-5a16 16 0 0 1 30 8c0 16-14 28-34 44z" fill="#D9534F"/><path d="M34 34c2-6 8-8 12-6" stroke="#FFFFFF" stroke-width="4"/></svg>',
+            old: OLD_OPEN + '<path d="M24 48c8-14 18-18 26-18s18 4 26 18"/><path d="M50 30v26"/><path d="M34 52c-4 8-2 16 4 20"/><path d="M66 52c4 8 2 16-4 20"/><path d="M44 62l6 12 6-12"/></svg>',
+            origin: "심장의 모양을 본떴어요. 옛사람들은 심장이 생각과 느낌을 담당한다고 믿어 ‘마음’이 되었어요.",
+            words: [["중심","中心","한가운데"],["안심","安心","걱정 없이 편안한 마음"],["관심","關心","마음을 기울임"]] },
+          { ch:"身", hun:"몸", eum:"신", qw:["신체","신"],
+            picto: SVG_OPEN + '<circle cx="50" cy="16" r="10" fill="#F7C9A3"/><rect x="38" y="28" width="24" height="42" rx="11" fill="#4A90D9"/><path d="M40 36l-14 14"/><path d="M60 36l14 14"/><path d="M44 70v18"/><path d="M56 70v18"/></svg>',
+            old: OLD_OPEN + '<path d="M44 16c12 0 18 8 18 20v34c0 8-4 12-10 12s-10-4-10-12"/><path d="M44 16v52"/><path d="M42 44h14"/><path d="M52 60l14 22"/></svg>',
+            origin: "아기를 배고 있는 여자의 옆모습이에요. 볼록한 배가 ‘몸’을 뜻하게 되었어요.",
+            words: [["신체","身體","사람의 몸"],["신장","身長","키"],["출신","出身","태어난 곳이나 나온 곳"]] },
+          { ch:"手", hun:"손", eum:"수", qw:["박수","수"],
+            picto: SVG_OPEN + '<rect x="23" y="16" width="9" height="34" rx="4.5" fill="#F7C9A3"/><rect x="34" y="8" width="9" height="42" rx="4.5" fill="#F7C9A3"/><rect x="45" y="6" width="9" height="44" rx="4.5" fill="#F7C9A3"/><rect x="56" y="12" width="9" height="38" rx="4.5" fill="#F7C9A3"/><rect x="67" y="24" width="9" height="28" rx="4.5" fill="#F7C9A3"/><rect x="22" y="44" width="56" height="34" rx="15" fill="#F7C9A3"/><path d="M24 58l-10-8 2 12 8 4" fill="#F7C9A3"/><rect x="32" y="80" width="36" height="10" rx="4" fill="#4A90D9"/></svg>',
+            old: OLD_OPEN + '<path d="M30 34c14-8 28-8 42 0"/><path d="M50 14v52"/><path d="M26 54h48"/><path d="M36 66c-2 10 4 16 14 16s16-6 14-16"/></svg>',
+            origin: "다섯 손가락을 펼친 손의 모양이에요.",
+            words: [["박수","拍手","손뼉을 침"],["수건","手巾","손이나 얼굴을 닦는 천"],["선수","選手","운동 경기에 뽑혀 나가는 사람"]] },
+          { ch:"足", hun:"발", eum:"족", qw:["족구","족"],
+            picto: SVG_OPEN + '<ellipse cx="50" cy="64" rx="16" ry="23" fill="#F7C9A3"/><circle cx="33" cy="36" r="5" fill="#F7C9A3"/><circle cx="42" cy="26" r="4.5" fill="#F7C9A3"/><circle cx="51" cy="23" r="4.5" fill="#F7C9A3"/><circle cx="60" cy="25" r="4" fill="#F7C9A3"/><circle cx="67" cy="32" r="3.5" fill="#F7C9A3"/></svg>',
+            old: OLD_OPEN + '<rect x="34" y="18" width="28" height="26" rx="6"/><path d="M34 44c-2 14 2 24 10 30l22 8"/><path d="M42 56l12 8"/><path d="M52 64l12 8"/></svg>',
+            origin: "무릎 아래의 발과 정강이를 그린 모습이에요. ‘발’이라는 뜻이에요.",
+            words: [["족구","足球","발로 하는 공놀이"],["부족","不足","모자람"],["만족","滿足","흐뭇하고 넉넉함"]] },
+          { ch:"目", hun:"눈", eum:"목", qw:["목표","목"],
+            picto: SVG_OPEN + '<path d="M12 50c12-16 26-24 38-24s26 8 38 24c-12 16-26 24-38 24s-26-8-38-24z" fill="#FFFFFF"/><circle cx="50" cy="50" r="13" fill="#4A90D9"/><circle cx="50" cy="50" r="6" fill="#2B251C" stroke="none"/><circle cx="54" cy="46" r="2.5" fill="#FFFFFF" stroke="none"/></svg>',
+            old: OLD_OPEN + '<path d="M16 50c12-18 24-26 34-26s22 8 34 26c-12 18-24 26-34 26s-22-8-34-26z"/><circle cx="50" cy="50" r="10"/><circle cx="50" cy="50" r="3.5" fill="currentColor" stroke="none"/></svg>',
+            origin: "사람의 눈을 옆으로 뉘어 그린 모습이에요. 동그란 눈알과 검은 동공이 들어 있어요.",
+            words: [["목표","目標","이루려는 것"],["주목","注目","한곳에 눈을 집중함"],["항목","項目","하나하나 나눈 벌"]] }
+        ]}
+      ]
+    }
+  };
+
+  /* ===================== 저장 키 · 순수 로직 ===================== */
+  var TYPE_SEQ = ["A", "B", "C", "D", "E"];
+  var FINAL_SPECS = [[0,0,"A"],[0,2,"E"],[1,1,"C"],[1,3,"D"],[2,0,"B"],[2,4,"A"],[3,2,"C"],[3,4,"D"],[4,1,"B"],[4,3,"E"]];
+
+  function dayKey(c, d, suffix){ return "hanja_c" + c + "_d" + d + "_" + suffix; }
+  function totalOf(d){ return d === 6 ? 10 : 5; }
+
+  function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function ssGet(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }
+  function ssSet(k, v){ try { sessionStorage.setItem(k, v); } catch(e){} }
+
+  function getDayState(c, d){
+    var doneRaw = lsGet(dayKey(c, d, "done"));
+    var scoreRaw = lsGet(dayKey(c, d, "score"));
+    var done = (doneRaw === "1" || doneRaw === "true");
+    var score = -1;
+    if(scoreRaw !== null && scoreRaw !== ""){
+      var n = parseInt(scoreRaw, 10);
+      if(!isNaN(n)) score = Math.max(0, Math.min(totalOf(d), n));
+    }
+    return { done: done, score: score };
+  }
+
+  function makeRng(seed){
+    var s = seed >>> 0;
+    return function(){
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function uniquePush(arr, label){
+    for(var i = 0; i < arr.length; i++){ if(arr[i] === label) return false; }
+    arr.push(label);
+    return true;
+  }
+
+  function makeQ(course, pool, c, type, qIndex, dayNum){
+    var seed = (course.id * 100000 + dayNum * 1000 + qIndex * 17 + c.ch.codePointAt(0)) >>> 0;
+    var rand = makeRng(seed);
+    var tag, prompt, visual = null, answerLabel, optClass = "";
+    if(type === "A"){
+      tag = "뜻 → 한자";
+      prompt = "「" + c.hun + "」이라는 뜻을 가진 한자를 골라 보세요.";
+      answerLabel = c.ch;
+      optClass = "h-opt";
+    } else if(type === "B"){
+      tag = "훈음 맞히기";
+      prompt = "「" + c.ch + "」의 훈음(뜻 → 소리)은 무엇일까요?";
+      visual = { kind: "hanja", ch: c.ch };
+      answerLabel = c.hun + " " + c.eum;
+    } else if(type === "C"){
+      tag = "옛 그림 → 한자";
+      prompt = "이 옛 그림에서 만들어진 한자는 무엇일까요?";
+      visual = { kind: "picto", svg: c.picto };
+      answerLabel = c.ch;
+      optClass = "h-opt";
+    } else if(type === "D"){
+      tag = "교과 한자어";
+      prompt = "「" + c.qw[0] + "」에서 「" + c.qw[1] + "」은 어떤 한자일까요?";
+      answerLabel = c.ch;
+      optClass = "h-opt";
+    } else {
+      tag = "한자 읽기";
+      prompt = "「" + c.ch + "」는 어떻게 읽을까요?";
+      visual = { kind: "hanja", ch: c.ch };
+      answerLabel = c.eum;
+    }
+
+    function labelOf(x){
+      if(type === "B") return x.hun + " " + x.eum;
+      if(type === "E") return x.eum;
+      return x.ch;
+    }
+    function sameAnswer(x){
+      if(type === "E") return x.eum === c.eum;
+      if(type === "B") return x.hun === c.hun && x.eum === c.eum;
+      return x.ch === c.ch;
+    }
+
+    var cand = pool.filter(function(x){ return !sameAnswer(x); });
+    var labels = [answerLabel];
+    var guard = 0;
+    while(labels.length < 4 && cand.length && guard < 200){
+      guard++;
+      var i = Math.floor(rand() * cand.length);
+      var picked = cand.splice(i, 1)[0];
+      uniquePush(labels, labelOf(picked));
+    }
+    // 보기 순서 섞기
+    for(var j = labels.length - 1; j > 0; j--){
+      var k = Math.floor(rand() * (j + 1));
+      var tmp = labels[j]; labels[j] = labels[k]; labels[k] = tmp;
+    }
+    var answer = labels.indexOf(answerLabel);
+
+    var explain;
+    var full = "‘" + c.hun + " " + c.eum + "’";
+    if(type === "A") explain = "「" + c.ch + "」는 " + full + "이라고 읽어요.";
+    else if(type === "B") explain = "「" + c.ch + "」의 훈음은 " + full + "이에요.";
+    else if(type === "C") explain = "옛 그림을 본떠 만든 글자가 「" + c.ch + "」(" + full + ")예요.";
+    else if(type === "D") explain = "「" + c.qw[0] + "」의 「" + c.qw[1] + "」은 「" + c.ch + "」(" + full + ") 글자예요.";
+    else explain = "「" + c.ch + "」는 ‘" + c.eum + "’이라고 읽어요. (" + c.hun + " " + c.eum + ")";
+
+    return {
+      type: type, tag: tag, prompt: prompt, visual: visual,
+      options: labels, answer: answer, optClass: optClass, explain: explain,
+      ch: c.ch
+    };
+  }
+
+  function buildQuiz(courseId, dayNum){
+    var course = COURSES[courseId];
+    var questions = [];
+    if(dayNum !== 6){
+      var day = course.days[dayNum - 1];
+      questions = day.chars.map(function(c, i){
+        return makeQ(course, day.chars, c, TYPE_SEQ[i], i, dayNum);
+      });
+    } else {
+      var all = [];
+      course.days.forEach(function(d){ d.chars.forEach(function(c){ all.push(c); }); });
+      questions = FINAL_SPECS.map(function(sp, i){
+        var c = course.days[sp[0]].chars[sp[1]];
+        return makeQ(course, all, c, sp[2], i, dayNum);
+      });
+    }
+    return { courseId: courseId, dayNum: dayNum, questions: questions };
+  }
+  // ---- DOM ----
+  var elTotal = document.getElementById("total");
+  var elDays = document.getElementById("days");
+  var elMain = document.getElementById("main");
+  var elQuiz = document.getElementById("quiz");
+  var elQuizInner = document.getElementById("quizInner");
+  var courseBtns = Array.prototype.slice.call(document.querySelectorAll(".course-btn"));
+
+  var curCourse = ssGet("hanja_course") === "2" ? "2" : "1";
+  var savedDay = ssGet("hanja_day_c" + curCourse);
+  var curDay = (savedDay === "1" || savedDay === "2" || savedDay === "3" || savedDay === "4" || savedDay === "5" || savedDay === "6") ? savedDay : "1";
+  var reviewSel = null;
+  var quiz = null;
+
+  function esc(s){
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function cardHtml(c){
+    var words = c.words.map(function(w){
+      return '<li><span class="w-word">' + esc(w[0]) + '</span><span class="w-hanja">' + esc(w[1]) + '</span><span class="w-mean">' + esc(w[2]) + '</span></li>';
+    }).join("");
+    return '<article class="char-card">' +
+      '<div>' +
+        '<div class="hun-eum">' + esc(c.hun) + ' ' + esc(c.eum) + '</div>' +
+        '<div class="hun-sub">뜻 <b>' + esc(c.hun) + '</b> → 소리 <b>' + esc(c.eum) + '</b></div>' +
+      '</div>' +
+      '<div class="stages" role="group" aria-label="' + esc(c.hun + ' ' + c.eum) + ' 글자 변화">' +
+        '<div class="stage"><div class="pic">' + c.picto + '</div><span class="cap">옛 그림</span></div>' +
+        '<span class="stage-arrow" aria-hidden="true">→</span>' +
+        '<div class="stage"><div class="pic">' + c.old + '</div><span class="cap">옛 한자</span></div>' +
+        '<span class="stage-arrow" aria-hidden="true">→</span>' +
+        '<div class="stage"><div class="pic"><span class="glyph-char">' + esc(c.ch) + '</span></div><span class="cap">지금 한자</span></div>' +
+      '</div>' +
+      '<p class="story"><span class="label">유래</span>' + esc(c.origin) + '</p>' +
+      '<div class="words"><span class="label">교과 한자어</span><ul>' + words + '</ul></div>' +
+    '</article>';
+  }
+
+  function renderChips(){
+    elDays.innerHTML = "";
+    for(var d = 1; d <= 6; d++){
+      (function(d){
+        var st = getDayState(curCourse, d);
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "day-chip" + (String(d) === String(curDay) ? " on" : "");
+        b.setAttribute("data-day", String(d));
+        b.setAttribute("aria-current", String(d) === String(curDay) ? "page" : "false");
+        b.innerHTML = "<span>" + (d === 6 ? "Day 6 · 시험" : "Day " + d) + "</span>" + (st.done ? '<i class="dot" aria-hidden="true"></i>' : "");
+        b.addEventListener("click", function(){ setDay(d, false); });
+        elDays.appendChild(b);
+      })(d);
+    }
+  }
+
+  function renderDay(d){
+    var course = COURSES[curCourse];
+    var day = course.days[d - 1];
+    var st = getDayState(curCourse, d);
+    var doneTag = "";
+    if(st.done) doneTag = '<span class="done-tag">' + (st.score >= 0 ? "완료 " + st.score + "/5" : "완료") + '</span>';
+    var desc = (st.done && st.score >= 0)
+      ? "지난번 점수 " + st.score + " / 5. 다시 풀면 점수가 새로 저장돼요."
+      : "오늘 배운 5글자에서만 5문제가 나와요.";
+    elMain.innerHTML =
+      '<section class="day-head">' +
+        '<div><h2>Day ' + d + ' · ' + esc(day.title) + '</h2><p class="day-sub">오늘 배울 한자 5글자</p></div>' +
+        doneTag +
+      '</section>' +
+      '<div class="cards">' + day.chars.map(cardHtml).join("") + '</div>' +
+      '<section class="quiz-box">' +
+        '<div><h3>오늘의 퀴즈</h3><p class="quiz-desc">' + esc(desc) + '</p></div>' +
+        '<button type="button" class="btn primary" id="startDayQuiz">' + (st.done ? "다시 풀기" : "퀴즈 풀기") + '</button>' +
+      '</section>';
+    document.getElementById("startDayQuiz").addEventListener("click", function(){ startQuiz(curCourse, d); });
+  }
+
+  function renderFinal(){
+    var course = COURSES[curCourse];
+    var st = getDayState(curCourse, 6);
+    var all = [];
+    course.days.forEach(function(day){ day.chars.forEach(function(c){ all.push(c); }); });
+    var doneTag = "";
+    if(st.done) doneTag = '<span class="done-tag">' + (st.score >= 0 ? "완료 " + st.score + "/10" : "완료") + '</span>';
+    var desc = (st.done && st.score >= 0)
+      ? "지난번 점수 " + st.score + " / 10. 다시 보면 점수가 새로 저장돼요."
+      : "Day 1~5에서 배운 25글자로 10문제가 나와요.";
+
+    elMain.innerHTML =
+      '<section class="day-head">' +
+        '<div><h2>Day 6 · 총정리 시험</h2><p class="day-sub">Day 1~5에서 배운 25글자로 10문제</p></div>' +
+        doneTag +
+      '</section>' +
+      '<section class="review-card">' +
+        '<span class="label">복습 목록</span>' +
+        '<p class="review-sub">글자를 누르면 그 글자를 다시 볼 수 있어요.</p>' +
+        '<div class="review-grid" id="reviewGrid">' +
+          all.map(function(c, i){
+            var on = (reviewSel === i);
+            return '<button type="button" class="rev-cell' + (on ? " on" : "") + '" data-i="' + i + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+              '<span class="rh">' + esc(c.ch) + '</span><span class="re">' + esc(c.hun + " " + c.eum) + '</span></button>';
+          }).join("") +
+        '</div>' +
+        '<div class="review-detail" id="reviewDetail"></div>' +
+      '</section>' +
+      '<section class="quiz-box">' +
+        '<div><h3>총정리 시험</h3><p class="quiz-desc">' + esc(desc) + '</p></div>' +
+        '<button type="button" class="btn primary" id="startFinalQuiz">' + (st.done ? "다시 보기" : "시험 보기") + '</button>' +
+      '</section>';
+
+    var detail = document.getElementById("reviewDetail");
+    function paintDetail(){
+      detail.innerHTML = (reviewSel === null) ? "" : cardHtml(all[reviewSel]);
+    }
+    paintDetail();
+
+    document.getElementById("reviewGrid").addEventListener("click", function(e){
+      var btn = e.target.closest ? e.target.closest(".rev-cell") : null;
+      if(!btn) return;
+      var i = Number(btn.getAttribute("data-i"));
+      reviewSel = (reviewSel === i) ? null : i;
+      var cells = document.querySelectorAll(".rev-cell");
+      for(var k = 0; k < cells.length; k++){
+        var on = (Number(cells[k].getAttribute("data-i")) === reviewSel);
+        cells[k].classList.toggle("on", on);
+        cells[k].setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      paintDetail();
+      if(reviewSel !== null && detail.scrollIntoView){
+        try { detail.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch(err){}
+      }
+    });
+    document.getElementById("startFinalQuiz").addEventListener("click", function(){ startQuiz(curCourse, 6); });
+  }
+
+  function render(){
+    courseBtns.forEach(function(b){
+      var on = (b.getAttribute("data-course") === String(curCourse));
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    var doneCount = 0;
+    for(var i = 1; i <= 6; i++){ if(getDayState(curCourse, i).done) doneCount++; }
+    elTotal.innerHTML = "완료 <b>" + doneCount + "</b> / 6";
+    renderChips();
+    if(String(curDay) === "6") renderFinal(); else renderDay(Number(curDay));
+  }
+
+  function setDay(d, fromResult){
+    curDay = String(d);
+    ssSet("hanja_day_c" + curCourse, curDay);
+    reviewSel = null;
+    if(fromResult){
+      quiz = null;
+      elQuiz.hidden = true;
+      document.body.style.overflow = "";
+    }
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function setCourse(c){
+    curCourse = String(c);
+    ssSet("hanja_course", curCourse);
+    var sd = ssGet("hanja_day_c" + curCourse);
+    curDay = (sd === "1" || sd === "2" || sd === "3" || sd === "4" || sd === "5" || sd === "6") ? sd : "1";
+    reviewSel = null;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- 퀴즈 진행 ---------- */
+  function visualHtml(v){
+    if(v.kind === "picto"){
+      return '<div class="qvisual"><div class="pic">' + v.svg + '</div></div>';
+    }
+    return '<div class="qvisual"><div class="pic"><span class="glyph-char">' + esc(v.ch) + '</span></div></div>';
+  }
+
+  function startQuiz(courseId, dayNum){
+    quiz = buildQuiz(courseId, dayNum);
+    quiz.idx = 0;
+    quiz.picked = [];
+    elQuiz.hidden = false;
+    document.body.style.overflow = "hidden";
+    elQuiz.scrollTop = 0;
+    renderQuestion();
+  }
+
+  function closeQuiz(){
+    quiz = null;
+    elQuiz.hidden = true;
+    document.body.style.overflow = "";
+    render();
+  }
+
+  function renderQuestion(){
+    var q = quiz.questions[quiz.idx];
+    var n = quiz.questions.length;
+    var pct = Math.round(quiz.idx / n * 100);
+    elQuizInner.innerHTML =
+      '<div class="qhead">' +
+        '<div class="qcount">' + (quiz.dayNum === 6 ? "총정리 시험" : "Day " + quiz.dayNum) + ' · ' + (quiz.idx + 1) + ' / ' + n + '</div>' +
+        '<button type="button" class="qclose" id="qClose">닫기</button>' +
+      '</div>' +
+      '<div class="qbar" aria-hidden="true"><i id="qBarFill" style="width:' + pct + '%"></i></div>' +
+      '<section class="qcard">' +
+        '<div class="qtag">' + esc(q.tag) + '</div>' +
+        '<h2 class="qtext">' + esc(q.prompt) + '</h2>' +
+        (q.visual ? visualHtml(q.visual) : "") +
+        '<div class="choices" id="choices" role="group" aria-label="보기">' +
+          q.options.map(function(o, i){
+            return '<button type="button" class="choice' + (q.optClass ? " " + q.optClass : "") + '" data-i="' + i + '">' + esc(o) + '</button>';
+          }).join("") +
+        '</div>' +
+        '<div id="fbArea"></div>' +
+      '</section>';
+
+    document.getElementById("qClose").addEventListener("click", closeQuiz);
+    var choiceBtns = elQuizInner.querySelectorAll(".choice");
+    for(var i = 0; i < choiceBtns.length; i++){
+      (function(b, idx){
+        b.addEventListener("click", function(){ onChoose(idx); });
+      })(choiceBtns[i], i);
+    }
+    elQuiz.scrollTop = 0;
+  }
+
+  function onChoose(i){
+    if(!quiz || quiz.picked[quiz.idx] !== undefined) return;
+    quiz.picked[quiz.idx] = i;
+    var q = quiz.questions[quiz.idx];
+    var ok = (i === q.answer);
+    var btns = elQuizInner.querySelectorAll(".choice");
+    for(var k = 0; k < btns.length; k++){
+      var b = btns[k];
+      if(k === q.answer){
+        b.classList.add("correct");
+        b.insertAdjacentHTML("beforeend", '<span class="ctag ok">정답</span>');
+      } else if(k === i){
+        b.classList.add("wrong");
+        b.insertAdjacentHTML("beforeend", '<span class="ctag bad">내 선택</span>');
+      } else {
+        b.classList.add("dim");
+      }
+      b.disabled = true;
+      b.classList.remove("h-opt-focus");
+    }
+    var n = quiz.questions.length;
+    var fill = document.getElementById("qBarFill");
+    if(fill) fill.style.width = Math.round((quiz.idx + 1) / n * 100) + "%";
+    var last = (quiz.idx === n - 1);
+    document.getElementById("fbArea").innerHTML =
+      '<div class="feedback">' +
+        '<div class="fb-title ' + (ok ? "ok" : "bad") + '">' + (ok ? "정답이에요!" : "아쉬워요. 정답은 「" + esc(q.options[q.answer]) + "」") + '</div>' +
+        '<p class="fb-desc">' + esc(q.explain) + '</p>' +
+        '<button type="button" class="btn primary" id="qNext">' + (last ? "결과 보기" : "다음 문제") + '</button>' +
+      '</div>';
+    var nextBtn = document.getElementById("qNext");
+    nextBtn.addEventListener("click", function(){
+      if(last){ finishQuiz(); }
+      else { quiz.idx++; renderQuestion(); }
+    });
+    if(nextBtn.scrollIntoView){
+      try { nextBtn.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch(err){}
+    }
+  }
+
+  function finishQuiz(){
+    var c = quiz.courseId, d = quiz.dayNum;
+    var qs = quiz.questions;
+    var correct = 0;
+    var wrong = [];
+    for(var i = 0; i < qs.length; i++){
+      if(quiz.picked[i] === qs[i].answer) correct++;
+      else wrong.push({ q: qs[i], picked: quiz.picked[i] });
+    }
+    // 항목별 개별 키로 저장 (예: hanja_c1_d1_done, hanja_c1_d1_score)
+    lsSet(dayKey(c, d, "score"), String(correct));
+    lsSet(dayKey(c, d, "done"), "1");
+    renderResult(correct, qs.length, wrong);
+    render();
+  }
+
+  function renderResult(correct, n, wrong){
+    var d = quiz.dayNum;
+    var isFinal = (d === 6);
+    var ratio = correct / n;
+    var msg;
+    if(ratio === 1) msg = isFinal ? "만점! 한자 박사예요!" : "완벽해요! 모두 맞혔어요!";
+    else if(ratio >= 0.8) msg = "아주 잘했어요!";
+    else if(ratio >= 0.6) msg = "잘했어요! 조금만 더 연습해요.";
+    else msg = "한 번 더 풀어 보면 훨씬 좋아질 거예요!";
+    var nextDay = (d < 6) ? d + 1 : null;
+
+    var wrongHtml = "";
+    if(wrong.length){
+      wrongHtml = '<div class="wrong-list"><span class="label">다시 볼 문제</span>' +
+        wrong.map(function(w){
+          return '<div class="wrong-item">' +
+            '<div class="wq">' + esc(w.q.prompt) + '</div>' +
+            '<div class="wa">정답: ' + esc(w.q.options[w.q.answer]) + ' <span class="quiet">— ' + esc(w.q.explain) + '</span></div>' +
+          '</div>';
+        }).join("") +
+      '</div>';
+    }
+
+    elQuizInner.innerHTML =
+      '<div class="qhead">' +
+        '<div class="qcount">' + (isFinal ? "Day 6 · 총정리 시험" : "Day " + d + " · 오늘의 퀴즈") + '</div>' +
+        '<button type="button" class="qclose" id="qClose">닫기</button>' +
+      '</div>' +
+      '<section class="result-card">' +
+        '<div class="result-score">' + correct + '<small> / ' + n + '</small></div>' +
+        '<div class="result-msg">' + esc(msg) + '</div>' +
+        wrongHtml +
+        '<div class="result-actions">' +
+          '<button type="button" class="btn secondary" id="rRetry">다시 풀기</button>' +
+          '<button type="button" class="btn primary" id="rNext">' + (nextDay ? "다음 날 보기" : "돌아가기") + '</button>' +
+        '</div>' +
+      '</section>';
+
+    document.getElementById("qClose").addEventListener("click", closeQuiz);
+    document.getElementById("rRetry").addEventListener("click", function(){
+      if(quiz) startQuiz(quiz.courseId, quiz.dayNum);
+    });
+    document.getElementById("rNext").addEventListener("click", function(){
+      if(nextDay) setDay(nextDay, true);
+      else closeQuiz();
+    });
+    elQuiz.scrollTop = 0;
+  }
+
+  /* ---------- 시작 ---------- */
+  courseBtns.forEach(function(b){
+    b.addEventListener("click", function(){ setCourse(b.getAttribute("data-course")); });
+  });
+  window.addEventListener("storage", function(){
+    if(!quiz) render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
